@@ -39,6 +39,7 @@ Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while thi
 ## How it works
 
 - `AudioPlaybackConnection.StartAsync` arms each paired phone once. It stays armed across disconnects.
+- Waking from sleep is the exception: a connection armed before sleep can open but stay silent, so the app re-arms on wake.
 - The phone opens and closes the audio itself, and `StateChanged` reports both. `OpenAsync` is never called.
 - `Opened` means connected, not audible: a paused player is also `Opened`.
 - Stop the app with **Exit** or `BtPcSpeaker.exe --exit`. After a forced kill, the next connection can be silent until

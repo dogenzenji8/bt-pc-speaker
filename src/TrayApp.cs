@@ -39,6 +39,7 @@ sealed class TrayApp : ApplicationContext
 
         ThreadPool.RegisterWaitForSingleObject(exitRequested, (_, _) => _ui.Post(_ => ExitThread(), null), null, Timeout.Infinite, executeOnlyOnce: true);
         SystemEvents.SessionEnding += OnSessionEnding;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
         // A watcher rather than a one-time lookup, because Bluetooth may not be up yet at login.
         _watcher = DeviceInformation.CreateWatcher(AudioPlaybackConnection.GetDeviceSelector());
@@ -99,9 +100,23 @@ sealed class TrayApp : ApplicationContext
 
     void OnSessionEnding(object sender, SessionEndingEventArgs e) => ExitThread();
 
+    void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.Resume) return;
+
+        // A connection armed before sleep can still open after waking, but play no sound.
+        Log("Resumed from sleep, re-arming");
+        foreach ((string id, Phone phone) in _phones.ToArray())
+        {
+            Disarm(id);
+            Arm(id, phone.Name);
+        }
+    }
+
     protected override void ExitThreadCore()
     {
         SystemEvents.SessionEnding -= OnSessionEnding;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_watcher.Status is DeviceWatcherStatus.Started or DeviceWatcherStatus.EnumerationCompleted) _watcher.Stop();
 
         // Closing the connection matters: Windows can keep a dead stream if the process just disappears.
