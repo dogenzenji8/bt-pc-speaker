@@ -46,8 +46,6 @@ Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while thi
 
 The log is `bt-pc-speaker.log` next to the installed exe. It restarts with each launch.
 
-`probe/` holds a diagnostic that logs connection events and sound levels. From Git Bash, run `probe/build.sh`, then `probe/probe.exe 60`.
-
 ## License
 
 Copyright (C) 2026 dogenzenji8
