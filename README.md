@@ -6,20 +6,22 @@ Tested with one phone, a Samsung Galaxy S26+, on Windows 11.
 
 ## Install or upgrade
 
-Needs the .NET 10 SDK and Windows 10 2004 or later. From Git Bash:
+Needs Windows 10 2004 or later and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
-    ./install.sh
+Download or clone this repository, then double-click `install.cmd` or run it from a terminal:
+
+    .\install.cmd
 
 This installs to `%LOCALAPPDATA%\Programs\BtPcSpeaker`, starts the app, and registers it to start at login
 (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
 ## Uninstall
 
-From Git Bash:
+Double-click `uninstall.cmd` or run it from a terminal:
 
-    "$LOCALAPPDATA/Programs/BtPcSpeaker/BtPcSpeaker.exe" --exit
-    MSYS2_ARG_CONV_EXCL='*' reg.exe delete 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v BtPcSpeaker /f
-    rm -r "$LOCALAPPDATA/Programs/BtPcSpeaker"
+    .\uninstall.cmd
+
+This closes the app, removes it from login startup, and deletes its installed files.
 
 ## Use
 
@@ -44,7 +46,7 @@ Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while thi
 
 The log is `bt-pc-speaker.log` next to the installed exe. It restarts with each launch.
 
-`probe/` holds a diagnostic that logs connection events and sound levels: `probe/build.sh`, then `probe/probe.exe 60`.
+`probe/` holds a diagnostic that logs connection events and sound levels. From Git Bash, run `probe/build.sh`, then `probe/probe.exe 60`.
 
 ## License
 
