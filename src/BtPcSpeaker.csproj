@@ -10,4 +10,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="icons\*.ico" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

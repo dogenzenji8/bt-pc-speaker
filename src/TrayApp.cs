@@ -1,4 +1,3 @@
-using System.Drawing.Drawing2D;
 using Microsoft.Win32;
 using Windows.Devices.Enumeration;
 using Windows.Media.Audio;
@@ -18,8 +17,8 @@ sealed class TrayApp : ApplicationContext
     readonly DeviceWatcher _watcher;
     readonly ToolStripMenuItem _status = new() { Enabled = false };
     readonly NotifyIcon _tray;
-    readonly Icon _idleIcon = DrawIcon(Color.Gray);
-    readonly Icon _connectedIcon = DrawIcon(Color.LimeGreen);
+    readonly Icon _idleIcon = LoadIcon("ready.ico");
+    readonly Icon _connectedIcon = LoadIcon("connected.ico");
     readonly string _logPath = Path.Combine(AppContext.BaseDirectory, "bt-pc-speaker.log");
     string? _error;
 
@@ -104,7 +103,7 @@ sealed class TrayApp : ApplicationContext
     {
         if (e.Mode != PowerModes.Resume) return;
 
-        // A connection armed before sleep can still open after waking, but play no sound.
+        // Waking restarts the Bluetooth link, so replace connections armed before sleep.
         Log("Resumed from sleep, re-arming");
         foreach ((string id, Phone phone) in _phones.ToArray())
         {
@@ -128,18 +127,6 @@ sealed class TrayApp : ApplicationContext
 
     void Log(string message) => File.AppendAllText(_logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}  {message}{Environment.NewLine}");
 
-    static Icon DrawIcon(Color color)
-    {
-        using var bitmap = new Bitmap(32, 32);
-        using (Graphics g = Graphics.FromImage(bitmap))
-        using (var brush = new SolidBrush(color))
-        using (var pen = new Pen(color, 3))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.FillPolygon(brush, [new Point(2, 11), new Point(8, 11), new Point(17, 3), new Point(17, 29), new Point(8, 21), new Point(2, 21)]);
-            g.DrawArc(pen, 14, 10, 10, 12, -60, 120);
-            g.DrawArc(pen, 14, 4, 16, 24, -60, 120);
-        }
-        return Icon.FromHandle(bitmap.GetHicon());
-    }
+    static Icon LoadIcon(string name) =>
+        new(typeof(TrayApp).Assembly.GetManifestResourceStream(name)!, SystemInformation.SmallIconSize);
 }

@@ -29,8 +29,8 @@ Pair the phone with the PC, then turn **Audio** on for the PC in the phone's Blu
 
 | Tray icon | Meaning |
 |---|---|
-| Grey | Ready, or no phone available. Hover over the icon for details. |
-| Green | Connected |
+| ![Grey icon](docs/ready.png) | Ready, or no phone available. Hover over the icon for details. |
+| ![Green icon](docs/connected.png) | Connected |
 
 Phones may pause the player when Audio is turned off; press play to resume.
 
@@ -39,11 +39,11 @@ Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while thi
 ## How it works
 
 - `AudioPlaybackConnection.StartAsync` arms each paired phone once. It stays armed across disconnects.
-- Waking from sleep is the exception: a connection armed before sleep can open but stay silent, so the app re-arms on wake.
+- The app re-arms when the PC wakes from sleep, because waking restarts the Bluetooth link.
 - The phone opens and closes the audio itself, and `StateChanged` reports both. `OpenAsync` is never called.
 - `Opened` means connected, not audible: a paused player is also `Opened`.
-- Stop the app with **Exit** or `BtPcSpeaker.exe --exit`. After a forced kill, the next connection can be silent until
-  Audio is switched off and on again.
+- Stop the app with **Exit** or `BtPcSpeaker.exe --exit`. After the app restarts, the first connection can
+  be silent until Audio is switched off and on again.
 
 The log is `bt-pc-speaker.log` next to the installed exe. It restarts with each launch.
 
@@ -53,3 +53,6 @@ Copyright (C) 2026 dogenzenji8
 
 This program is free software, licensed under the [GNU General Public License v3.0](LICENSE).
 It comes with no warranty.
+
+The tray icon is the "speaker" symbol from Google's [Material Symbols](https://github.com/google/material-design-icons),
+recoloured and slightly enlarged, under the [Apache License 2.0](src/icons/LICENSE.txt).
