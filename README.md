@@ -2,6 +2,8 @@
 
 A Windows tray app that makes this PC an always-available Bluetooth speaker for paired phones.
 
+Tested with one phone, a Samsung Galaxy S26+, on Windows 11.
+
 ## Install or upgrade
 
 Needs the .NET 10 SDK and Windows 10 2004 or later. From Git Bash:
@@ -11,9 +13,23 @@ Needs the .NET 10 SDK and Windows 10 2004 or later. From Git Bash:
 This installs to `%LOCALAPPDATA%\Programs\BtPcSpeaker`, starts the app, and registers it to start at login
 (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
+## Uninstall
+
+From Git Bash:
+
+    "$LOCALAPPDATA/Programs/BtPcSpeaker/BtPcSpeaker.exe" --exit
+    MSYS2_ARG_CONV_EXCL='*' reg.exe delete 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v BtPcSpeaker /f
+    rm -r "$LOCALAPPDATA/Programs/BtPcSpeaker"
+
 ## Use
 
-Turn **Audio** on for the PC in the phone's Bluetooth settings. The tray icon is grey when ready and green when connected.
+Pair the phone with the PC, then turn **Audio** on for the PC in the phone's Bluetooth settings.
+
+| Tray icon | Meaning |
+|---|---|
+| Grey | Ready, or no phone available. Hover over the icon for details. |
+| Green | Connected |
+
 Phones may pause the player when Audio is turned off; press play to resume.
 
 Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while this one is running.
@@ -29,3 +45,10 @@ Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while thi
 The log is `bt-pc-speaker.log` next to the installed exe. It restarts with each launch.
 
 `probe/` holds a diagnostic that logs connection events and sound levels: `probe/build.sh`, then `probe/probe.exe 60`.
+
+## License
+
+Copyright (C) 2026 dogenzenji8
+
+This program is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+It comes with no warranty.
