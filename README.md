@@ -47,6 +47,15 @@ Close other Bluetooth receiver apps, such as Bluetooth Audio Receiver, while thi
 
 The log is `bt-pc-speaker.log` next to the installed exe. It restarts with each launch.
 
+## Development
+
+    dotnet test tests
+
+The rules for arming, releasing and re-arming phones are in `src/PhoneManager.cs` and are tested with a fake connection,
+so no phone is needed. The tests do not cover Bluetooth, sound or the tray icon; check those with a real phone.
+
+GitHub Actions builds and tests every pull request and every push to `main`.
+
 ## License
 
 Copyright (C) 2026 dogenzenji8

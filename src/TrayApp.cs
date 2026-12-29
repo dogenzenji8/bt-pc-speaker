@@ -4,23 +4,17 @@ using Windows.Media.Audio;
 
 namespace BtPcSpeaker;
 
-/// <summary>
-/// Keeps every paired phone armed with StartAsync so it can connect to this PC as a speaker.
-/// The phone opens and closes the audio itself, so OpenAsync is never needed.
-/// </summary>
+/// <summary>The tray icon and menu. Passes Windows events to PhoneManager and shows its status.</summary>
 sealed class TrayApp : ApplicationContext
 {
-    sealed record Phone(string Name, AudioPlaybackConnection Connection);
-
     readonly SynchronizationContext _ui;
-    readonly Dictionary<string, Phone> _phones = [];
+    readonly PhoneManager _phones;
     readonly DeviceWatcher _watcher;
     readonly ToolStripMenuItem _status = new() { Enabled = false };
     readonly NotifyIcon _tray;
     readonly Icon _idleIcon = LoadIcon("ready.ico");
     readonly Icon _connectedIcon = LoadIcon("connected.ico");
     readonly string _logPath = Path.Combine(AppContext.BaseDirectory, "bt-pc-speaker.log");
-    string? _error;
 
     public TrayApp(WaitHandle exitRequested)
     {
@@ -33,7 +27,10 @@ sealed class TrayApp : ApplicationContext
         menu.Items.Add(_status);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitThread());
-        _tray = new NotifyIcon { ContextMenuStrip = menu, Icon = _idleIcon, Visible = true };
+        _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
+
+        _phones = new PhoneManager(id => new BluetoothConnection(id, _ui), Log);
+        _phones.Changed += Refresh;
         Refresh();
 
         ThreadPool.RegisterWaitForSingleObject(exitRequested, (_, _) => _ui.Post(_ => ExitThread(), null), null, Timeout.Infinite, executeOnlyOnce: true);
@@ -42,74 +39,29 @@ sealed class TrayApp : ApplicationContext
 
         // A watcher rather than a one-time lookup, because Bluetooth may not be up yet at login.
         _watcher = DeviceInformation.CreateWatcher(AudioPlaybackConnection.GetDeviceSelector());
-        _watcher.Added += (_, device) => _ui.Post(_ => Arm(device.Id, device.Name), null);
-        _watcher.Removed += (_, device) => _ui.Post(_ => Disarm(device.Id), null);
+        _watcher.Added += (_, device) => _ui.Post(async _ => await _phones.AddAsync(device.Id, device.Name), null);
+        _watcher.Removed += (_, device) => _ui.Post(_ => _phones.Remove(device.Id), null);
         _watcher.Updated += (_, _) => { };
         _watcher.Start();
         Log("Started");
     }
 
-    async void Arm(string id, string name)
-    {
-        if (_phones.ContainsKey(id)) return;
-        try
-        {
-            AudioPlaybackConnection connection = AudioPlaybackConnection.TryCreateFromId(id)
-                ?? throw new InvalidOperationException("Windows refused to create the audio connection");
-            _phones[id] = new Phone(name, connection);
-            connection.StateChanged += (_, _) => _ui.Post(_ => OnStateChanged(id), null);
-            await connection.StartAsync();
-            _error = null;
-            Log($"{name}: armed");
-        }
-        catch (Exception ex)
-        {
-            Disarm(id);
-            _error = $"{name}: {ex.Message}";
-            Log($"{name}: could not arm: {ex}");
-        }
-        Refresh();
-    }
-
-    void Disarm(string id)
-    {
-        if (!_phones.Remove(id, out Phone? phone)) return;
-        phone.Connection.Dispose();
-        Log($"{phone.Name}: disarmed");
-        Refresh();
-    }
-
-    void OnStateChanged(string id)
-    {
-        if (!_phones.TryGetValue(id, out Phone? phone)) return;
-        Log($"{phone.Name}: {phone.Connection.State}");
-        Refresh();
-    }
-
     void Refresh()
     {
-        string[] connected = [.. _phones.Values.Where(p => p.Connection.State == AudioPlaybackConnectionState.Opened).Select(p => p.Name)];
-        string text = connected.Length > 0 ? $"Connected: {string.Join(", ", connected)}"
-            : _error ?? (_phones.Count > 0 ? $"Ready for {string.Join(", ", _phones.Values.Select(p => p.Name))}" : "No paired phone found");
-
-        _status.Text = text;
-        _tray.Text = text.Length > 127 ? text[..127] : text; // NotifyIcon throws above 127 characters.
-        _tray.Icon = connected.Length > 0 ? _connectedIcon : _idleIcon;
+        _status.Text = _phones.Status;
+        _tray.Text = _phones.Tooltip;
+        _tray.Icon = _phones.IsConnected ? _connectedIcon : _idleIcon;
     }
 
     void OnSessionEnding(object sender, SessionEndingEventArgs e) => ExitThread();
 
-    void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    async void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode != PowerModes.Resume) return;
 
         // Waking restarts the Bluetooth link, so replace connections armed before sleep.
         Log("Resumed from sleep, re-arming");
-        foreach ((string id, Phone phone) in _phones.ToArray())
-        {
-            Disarm(id);
-            Arm(id, phone.Name);
-        }
+        await _phones.RearmAllAsync();
     }
 
     protected override void ExitThreadCore()
@@ -118,8 +70,8 @@ sealed class TrayApp : ApplicationContext
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_watcher.Status is DeviceWatcherStatus.Started or DeviceWatcherStatus.EnumerationCompleted) _watcher.Stop();
 
-        // Closing the connection matters: Windows can keep a dead stream if the process just disappears.
-        foreach (string id in _phones.Keys.ToArray()) Disarm(id);
+        // Close the audio connections before the process goes away.
+        _phones.Dispose();
         _tray.Dispose();
         Log("Exited");
         base.ExitThreadCore();

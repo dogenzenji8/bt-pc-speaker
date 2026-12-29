@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="icons\*.ico" LogicalName="%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="BtPcSpeaker.Tests" />
   </ItemGroup>
 </Project>
